@@ -18,7 +18,7 @@ fi
 
 NODE_MAJOR="$(node -p "process.versions.node.split('.')[0]")"
 if [[ "$NODE_MAJOR" -lt 20 ]]; then
-  echo "当前 Node $(node -v)，Nuxt 3 需要 >= 20。"
+  echo "当前 Node $(node -v)，本项目需要 Node >= 20。"
   echo "请先执行: nvm install 24 && nvm use"
   echo "若出现 nvm prefix 提示: unset npm_config_prefix && npm config delete prefix"
   exit 1

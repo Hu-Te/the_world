@@ -4,30 +4,12 @@ logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
 
 node_modules
 .DS_Store
 dist
-dist-ssr
-.output
 .nuxt
+.output
 .data
-coverage
 *.local
 deploy.env
-
-# Editor — 保留工作区规范，忽略个人态
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-!.vscode/vue.code-snippets
-.idea
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-*.tsbuildinfo
-.eslintcache

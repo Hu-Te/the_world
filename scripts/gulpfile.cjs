@@ -1,5 +1,5 @@
 const { execSync } = require('node:child_process')
-const { existsSync } = require('node:fs')
+const { existsSync, readdirSync } = require('node:fs')
 const { resolve } = require('node:path')
 
 /** 仓库根目录（本文件位于 scripts/） */
@@ -23,10 +23,6 @@ const server = {
   pass: (process.env.DEPLOY_PASS || '').trim(),
   port: Number(process.env.DEPLOY_PORT || 22),
   timeout: Number(process.env.DEPLOY_TIMEOUT || 10000000),
-}
-
-function run(command) {
-  execSync(command, { cwd: ROOT, stdio: 'inherit' })
 }
 
 function assertServerConfig() {
@@ -103,41 +99,38 @@ function mkdirRemote(dir) {
   return withSshClient((conn) => execRemote(conn, `mkdir -p '${dir}'`))
 }
 
-function resolveNodeBin() {
-  const candidates = [
-    process.env.DEPLOY_NODE,
-    process.env.NVM_BIN && `${process.env.NVM_BIN}/node`,
-    `${process.env.HOME}/.nvm/versions/node/v24.3.0/bin/node`,
-    `${process.env.HOME}/.nvm/versions/node/v22.0.0/bin/node`,
-    `${process.env.HOME}/.nvm/versions/node/v20.0.0/bin/node`,
-    process.execPath,
-  ].filter(Boolean)
-
-  for (const bin of candidates) {
-    if (existsSync(bin)) return bin
-  }
-  return process.execPath
+/** 静态导出目录。没有首页时拒绝上传，避免 rsync --delete 清掉线上站点。 */
+function distDir() {
+  return resolve(ROOT, '.output/public')
 }
 
-/** Nuxt generate → .output/public（优先 Node 20+） */
 function buildOnly(done) {
-  // 禁止把 APP_API_TOKEN 注入 NUXT_PUBLIC_*（会打进浏览器包）
-  if (process.env.NUXT_PUBLIC_API_TOKEN) {
-    console.warn(
-      '[deploy] NUXT_PUBLIC_API_TOKEN 已废弃且有泄露风险，已忽略；工具 API 使用用户 JWT，Agent 使用本机 APP_API_TOKEN',
-    )
-    delete process.env.NUXT_PUBLIC_API_TOKEN
-  }
-  const nodeBin = resolveNodeBin()
-  console.log(`[deploy] nuxt generate with ${nodeBin}`)
-  run(`"${nodeBin}" ./node_modules/nuxt/bin/nuxt.mjs generate`)
+  console.log('[deploy] nuxt generate')
+  execSync(`"${process.execPath}" ./node_modules/nuxt/bin/nuxt.mjs generate`, {
+    cwd: ROOT,
+    stdio: 'inherit',
+  })
   done()
 }
 
-/** TypeScript 类型检查 */
-function typeCheck(done) {
-  run(`"${process.execPath}" ./node_modules/nuxt/bin/nuxt.mjs typecheck`)
-  done()
+function assertDistReady() {
+  const dir = distDir()
+  if (!existsSync(dir)) {
+    throw new Error('.output/public 不存在，请先执行 nuxt generate')
+  }
+  const names = readdirSync(dir).filter((name) => name !== '.gitkeep' && name !== '.DS_Store')
+  if (!names.includes('index.html')) {
+    throw new Error('.output/public 里还没有 index.html，已停止上传，避免清空线上目录')
+  }
+}
+
+function checkDist(done) {
+  try {
+    assertDistReady()
+    done()
+  } catch (err) {
+    done(err)
+  }
 }
 
 /** 创建 SFTP 暂存目录 */
@@ -155,9 +148,12 @@ function prepareRemote(done) {
 function uploadDev(done) {
   assertServerConfig()
 
-  const distDir = resolve(ROOT, '.output/public')
-  if (!existsSync(distDir)) {
-    done(new Error('.output/public 不存在，请先执行 gulp build / nuxt generate'))
+  let dir
+  try {
+    assertDistReady()
+    dir = distDir()
+  } catch (err) {
+    done(err)
     return
   }
 
@@ -165,7 +161,7 @@ function uploadDev(done) {
 
   sftp
     .connect(getSshConfig())
-    .then(() => sftp.uploadDir(distDir, STAGE_PATH))
+    .then(() => sftp.uploadDir(dir, STAGE_PATH))
     .then(() => {
       console.log(`[deploy] 已上传到: ${STAGE_PATH}`)
       return sftp.end()
@@ -207,11 +203,10 @@ function testAuth(done) {
 
 gulp.task('test-auth', testAuth)
 gulp.task('build-only', buildOnly)
-gulp.task('type-check', typeCheck)
-gulp.task('build', gulp.series('type-check', 'build-only'))
+gulp.task('check-dist', checkDist)
 gulp.task('prepare-remote', prepareRemote)
 gulp.task('upload-dev', uploadDev)
 gulp.task('sync-release', syncRelease)
-/** 生产默认：Nuxt 静态前端（API 由 Java 提供，Nginx /api 反代） */
-gulp.task('deploy', gulp.series('build-only', 'prepare-remote', 'upload-dev', 'sync-release'))
+/** 生成静态站后上传 .output/public */
+gulp.task('deploy', gulp.series('build-only', 'check-dist', 'prepare-remote', 'upload-dev', 'sync-release'))
 gulp.task('default', gulp.series('deploy'))

@@ -1,0 +1,299 @@
+.share {
+  --accent: #9adfff;
+  --line: #bad9ff22;
+  --muted: #a1b1cc;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 78% 0, #17274a, transparent 56%),
+    radial-gradient(ellipse at 12% 35%, #0c2035, transparent 48%), #050a16;
+  color: #f1f6ff;
+  color-scheme: dark;
+  font:
+    15px/1.5 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.share * {
+  box-sizing: border-box;
+}
+
+.share main {
+  width: min(880px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 0 0 64px;
+}
+
+.share a {
+  color: #9fd7ff;
+  text-decoration: none;
+}
+
+.share nav {
+  display: flex;
+  gap: clamp(28px, 5vw, 78px);
+  align-items: center;
+  min-height: 76px;
+  margin-bottom: 38px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.share .studio-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f5faff;
+  font:
+    bold 18px Arial,
+    sans-serif;
+  letter-spacing: 0.17em;
+}
+.share .studio-links,
+.share .studio-user {
+  display: flex;
+  gap: clamp(12px, 2.5vw, 36px);
+  align-items: center;
+}
+.share .studio-links a {
+  color: #b8c6dc;
+  position: relative;
+  padding: 10px 0;
+  transition: color 0.2s;
+}
+.share .studio-links a:is(:hover, .router-link-exact-active) {
+  color: white;
+}
+.share .studio-links .router-link-exact-active:after {
+  content: '';
+  position: absolute;
+  inset: auto 10% 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.share .studio-user {
+  margin-left: auto;
+  gap: 12px;
+  min-width: 0;
+}
+.share .identity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+.share .avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #dff5ff44;
+  background: linear-gradient(130deg, #21597c, #594797);
+  color: #fff;
+  font: 600 15px Arial;
+}
+
+.share .upload-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 17px;
+  border: 1px solid #c9efff;
+  border-radius: 12px;
+  color: #071824;
+  background: linear-gradient(115deg, var(--accent), #daeeff 55%, #a9c8fc);
+  box-shadow: 0 6px 24px #4994df26;
+  font-weight: 600;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.share .upload-link svg {
+  width: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share .upload-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 28px #4994df50;
+}
+
+.share :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid #9fd7ff;
+  outline-offset: 3px;
+}
+
+.share button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.share label small {
+  color: #b3c5d9;
+  overflow-wrap: anywhere;
+}
+
+.share label input {
+  min-width: 0;
+}
+
+.share nav button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.share nav button:hover {
+  background: #b5dcff18;
+  color: white;
+}
+
+.share h1 {
+  font-size: 28px;
+  font-weight: 560;
+  margin: 0 0 8px;
+}
+
+.share .note {
+  color: #c5cad3;
+  margin: 0 0 20px;
+}
+
+.share .warn {
+  color: #f0d7a2;
+}
+
+.share form,
+.share article,
+.share .card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(16px, 2vw, 28px);
+  margin: 12px 0;
+  background: #0d1729de;
+}
+
+.share label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.share input,
+.share textarea,
+.share button {
+  font: inherit;
+  color: inherit;
+  background: #050c1abf;
+  border: 1px solid #bfdfff38;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.share button,
+.share .button {
+  cursor: pointer;
+  background: #17324a;
+}
+.share form button[type='submit'] {
+  background: var(--accent);
+  color: #091a2f;
+  font-weight: 600;
+  padding: 10px 20px;
+}
+.share form button:hover {
+  filter: brightness(1.1);
+}
+.share input[type='file']::file-selector-button {
+  border: 0;
+  border-radius: 7px;
+  color: var(--accent);
+  background: #233754;
+  font: inherit;
+  padding: 7px 13px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+.share .error {
+  color: #ffb4b4;
+}
+
+.share .mark {
+  color: #f0d7a2;
+  font-size: 12px;
+}
+
+.share article.featured {
+  border-color: #8a6a32;
+}
+
+.share iframe {
+  width: 100%;
+  height: 420px;
+  border: 0;
+  background: white;
+}
+@media (max-width: 840px) {
+  .share .identity {
+    display: none;
+  }
+  .share nav {
+    gap: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .share nav {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 13px 0 8px;
+    margin-bottom: 22px;
+  }
+  .share .studio-links {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .share .studio-logo {
+    font-size: 16px;
+  }
+  .share .studio-logo svg {
+    width: 28px;
+  }
+  .share .studio-user {
+    gap: 8px;
+  }
+  .share .identity {
+    display: block;
+    max-width: 24vw;
+  }
+  .share input,
+  .share textarea {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share *,
+  .share *::before,
+  .share *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

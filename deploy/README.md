@@ -1,6 +1,6 @@
 # 部署说明
 
-## 前端（Nuxt 3 静态站）
+## 静态文件上传
 
 | 路径                      | 说明                          |
 | ------------------------- | ----------------------------- |
@@ -8,9 +8,12 @@
 | `../scripts/gulpfile.cjs` | `npm run deploy`              |
 | `nginx-hute-top.conf`     | hute.top HTTPS + `/api` 反代  |
 
+`npm run deploy` 会先 `nuxt generate`，再上传 `.output/public`。导出结果里没有 `index.html` 时脚本会停止，避免把线上目录同步成空站。
+
 ```bash
 cp deploy.env.example deploy.env
 npm install
+npm run dev                        # http://localhost:3111
 npm run deploy                     # generate + SFTP + 同步 Nginx
 ```
 

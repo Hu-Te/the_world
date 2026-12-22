@@ -1,53 +1,35 @@
-# 工具站
+# three-city
 
-浏览器端实用工具网站（Nuxt 3 + Three.js 氛围 + Tailwind）。
-
-## 目录结构
-
-```
-├── assets/css/          # 全局样式
-├── components/
-│   ├── ui/              # 原子 UI
-│   └── web3d/           # 首页氛围画布外壳
-├── layouts/             # 布局
-├── pages/               # 路由页面
-├── public/              # 静态资源
-├── server/              # Nuxt server 路由
-├── stores/              # Pinia 扁平状态（按需）
-├── types/               # 共享 TS 类型
-├── utils/web3d/         # HomeHeroManager 等纯 TS
-├── deploy/              # Nginx 与部署文档
-├── scripts/             # nvm 启动、gulp 部署
-└── nuxt.config.ts
-```
-
-## 本地开发
-
-包管理器：**Yarn 1**（`packageManager: yarn@1.22.22`）。请勿混用 `npm install`。
+干净的 Nuxt 3 静态站。业务页面已清空。
 
 ```bash
-nvm use        # Node 24
-yarn
-yarn dev       # http://localhost:3000
+npm install
+npm run dev      # http://localhost:3111
+npm run deploy   # 需要 deploy.env，见 deploy/README.md
 ```
 
-| 命令 | 说明 |
-|------|------|
-| `yarn lint` | ESLint |
-| `yarn typecheck` | TypeScript 检查 |
-| `yarn build` | 静态生成 → `.output/public` |
-| `yarn deploy` | 上传生产环境 |
+## 添加作品
 
-## SFC 约定
+在 `data/portfolio.ts` 的 `PORTFOLIO` 数组中加一条记录。展厅、上一件、下一件和索引都按数组顺序排列。首项是默认作品。修改后重新构建静态站。
 
-1. `<template>`  
-2. `<script setup lang="ts">`  
-3. `<style scoped lang="scss">`
+```ts
+{
+  id: 'tide-atlas',
+  title: '潮汐数据地图',
+  shortTitle: '潮汐地图',
+  category: '数据可视化',
+  kicker: 'Tide / Atlas',
+  summary: '沿时间轴查看海岸潮位的变化。',
+  tags: ['realtime', 'webgl'],
+  themePrimary: '#38aadc',
+  themeSecondary: '#b1ebff',
+  year: '2026',
+  systemNotes: '不同高度的光带代表各站点的潮位。',
+  href: 'https://example.com/tide-atlas',
+},
+```
 
-## 架构红线
-
-Three.js 实例不得进入 `ref` / `reactive` / Pinia；见 `.cursorrules`。
-
-## 部署
-
-产物目录：`.output/public`。服务器约定见 `deploy/README.md`。
+- `id` 必须唯一且稳定。分享详情用 `/?work=tide-atlas`，定位光门用 `/?orbit=tide-atlas`。调整顺序不会改变链接。
+- `shortTitle` 和 `category` 可省略，默认显示完整标题并归到「其他」。分类来自数据，索引每页 8 条。标签取值见 `types/portfolio.ts`。
+- `href` 可省略。示例地址需要替换成实际作品地址。外链只在点击「打开项目」时打开。
+- 默认由 ID 生成动态封面，详情显示简介和设计手记。仅复用现有交互演示时填写 `demo`，可选 `twin`、`bullion`、`configurator`。专属新场景仍需开发。

@@ -1,30 +1,5 @@
 {
   "semi": false,
   "singleQuote": true,
-  "trailingComma": "all",
-  "printWidth": 100,
-  "tabWidth": 2,
-  "useTabs": false,
-  "endOfLine": "lf",
-  "bracketSpacing": true,
-  "bracketSameLine": true,
-  "arrowParens": "always",
-  "htmlWhitespaceSensitivity": "ignore",
-  "vueIndentScriptAndStyle": false,
-  "singleAttributePerLine": false,
-  "plugins": ["prettier-plugin-tailwindcss"],
-  "tailwindConfig": "./tailwind.config.ts",
-  "overrides": [
-    {
-      "files": "*.vue",
-      "options": {
-        "parser": "vue",
-        "printWidth": 100,
-        "singleAttributePerLine": false,
-        "bracketSameLine": true,
-        "htmlWhitespaceSensitivity": "ignore",
-        "vueIndentScriptAndStyle": false
-      }
-    }
-  ]
+  "printWidth": 120
 }

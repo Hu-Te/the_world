@@ -1,0 +1,537 @@
+.share.cosmos {
+  overflow-x: hidden;
+  scrollbar-color: #354365 transparent;
+  background:
+    radial-gradient(ellipse at 68% 15%, #171945, transparent 49%),
+    radial-gradient(ellipse at 14% 25%, #0b1a37, transparent 44%), #040712;
+}
+.cosmos main {
+  width: min(1280px, 89vw);
+  padding-bottom: 24px;
+}
+.cosmos :deep(nav) {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  border-color: #b0c8ff1c;
+}
+.galaxy {
+  --center: 70%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: clamp(238px, min(25vw, 36vh), 380px);
+}
+.intro {
+  position: relative;
+  pointer-events: none;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a8dfff;
+  font:
+    600 12px/1.5 system-ui,
+    sans-serif;
+  letter-spacing: 0.27em;
+}
+.kicker svg {
+  width: 20px;
+  filter: drop-shadow(0 0 8px #56bfff);
+  animation: twinkle 5s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    transform: rotate(90deg) scale(0.74);
+  }
+}
+.galaxy h1 {
+  margin: 14px 0 26px;
+  font:
+    700 clamp(52px, 5.6vw, 88px)/1.16 'Songti SC',
+    'STSong',
+    serif;
+  letter-spacing: 0.09em;
+  background: linear-gradient(112deg, #fff 20%, #bce3ff 65%, #c9bdff);
+  color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 3px 24px #6a8cff40);
+}
+.galaxy .explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 40px;
+  border: 1px solid #d8edff;
+  padding: 11px 23px;
+  font-size: 15px;
+  font-weight: 650;
+  background: linear-gradient(108deg, #a4e6ff, #deedff 52%, #c2b4ff);
+  box-shadow:
+    0 0 30px #6a9aff35,
+    inset 0 1px 4px #fff;
+  color: #09162c;
+  pointer-events: auto;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+.explore:before {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(100deg, transparent 25%, #fffb, transparent 75%);
+  animation: glint 4.8s ease-in-out infinite;
+}
+@keyframes glint {
+  0%,
+  68% {
+    transform: translateX(-110%);
+  }
+  94%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+.explore:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 36px #70b4ff82;
+}
+.browse,
+.modes,
+.modes button,
+.find,
+.honor,
+.caption,
+footer,
+.buttons {
+  display: flex;
+  align-items: center;
+}
+.browse {
+  position: relative;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.modes {
+  gap: 32px;
+}
+.modes button,
+footer button {
+  gap: 8px;
+  padding: 19px 0;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #a9b7d2;
+  transition: color 0.25s;
+}
+.modes button {
+  position: relative;
+}
+.modes button[aria-pressed='true'],
+.modes button:hover,
+footer button:hover {
+  color: white;
+}
+.modes button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(90deg, #71ebff, #e3faff, #a197ff);
+  box-shadow: 0 0 13px #5cbbff;
+}
+.modes span {
+  color: #a6b8d6;
+  font:
+    14px ui-monospace,
+    monospace;
+}
+.modes button[aria-pressed='true'] span {
+  color: #a1dfff;
+}
+.browse .find {
+  width: clamp(220px, 21vw, 320px);
+  padding: 0 15px;
+  gap: 10px;
+  color: #a8b8d2;
+  margin: 0;
+  background: #0b132878;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.find input {
+  height: 40px;
+  padding: 0;
+  flex: 1;
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: white;
+}
+.find input::placeholder {
+  color: #96a6c2;
+}
+.find input:focus-visible {
+  outline: none;
+}
+.find:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px #73dcff24;
+}
+.constellation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 1.7vw, 26px);
+}
+.constellation article,
+.loading-tile {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border-radius: 21px;
+  min-width: 0;
+  aspect-ratio: 1.2;
+  border: 1px solid #bacfff33;
+  overflow: hidden;
+  background: #0b1223;
+  box-shadow: 0 14px 40px #0003;
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s,
+    transform 0.42s cubic-bezier(0.2, 0.74, 0.24, 1);
+}
+.constellation article {
+  animation: arrive 0.65s cubic-bezier(0.15, 0.85, 0.2, 1) backwards;
+}
+.constellation article:nth-child(3n + 2) {
+  animation-delay: 0.07s;
+}
+.constellation article:nth-child(3n) {
+  animation-delay: 0.14s;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.972);
+  }
+}
+.constellation article:is(:hover, :focus-within) {
+  border-color: var(--glow);
+  box-shadow:
+    0 18px 40px #0006,
+    0 0 23px color-mix(in srgb, var(--glow) 20%, transparent);
+}
+@media (hover: hover) {
+  .constellation article:hover {
+    transform: translateY(-6px);
+  }
+}
+.constellation .open-work {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  outline-offset: -4px;
+  color: white;
+}
+.model {
+  position: absolute;
+  inset: 0 0 16%;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 72%);
+}
+.model:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 68%, #0b1223);
+}
+.honor,
+.constellation .download,
+.constellation .flag,
+.launch {
+  border: 1px solid #ccdeff40;
+  background: #060e1e91;
+  backdrop-filter: blur(12px);
+  border-radius: 30px;
+}
+.honor {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 5px 11px;
+  gap: 6px;
+  font-size: 13px;
+  color: #ffe4ab;
+  border-color: #ffdb9745;
+}
+.honor svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 clamp(16px, 1.55vw, 26px) clamp(15px, 1.45vw, 24px);
+  justify-content: space-between;
+  gap: 10px;
+  text-shadow: 0 2px 10px #030713;
+}
+.caption div {
+  min-width: 0;
+}
+.caption h2,
+.caption p {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.caption h2 {
+  font:
+    600 clamp(18px, 1.6vw, 25px)/1.4 system-ui,
+    sans-serif;
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+.caption p {
+  font-size: 14px;
+  margin: 5px 0 0;
+  color: #b1bfd8;
+}
+.launch,
+.constellation .flag {
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.28s,
+    color 0.28s,
+    transform 0.28s,
+    opacity 0.28s;
+}
+.launch {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: #aecbff0f;
+  color: var(--glow);
+}
+.open-work:is(:hover, :focus-visible) .launch {
+  background: var(--glow);
+  color: #081022;
+  transform: rotate(10deg);
+}
+.card-tools {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.constellation .download,
+.constellation .flag {
+  pointer-events: auto;
+  color: #d9e4ff;
+}
+.constellation .download {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  min-height: 36px;
+  font-size: 14px;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    color 0.25s;
+}
+.constellation .download:is(:hover, :focus-visible) {
+  background: var(--glow);
+  border-color: var(--glow);
+  color: #081022;
+}
+.constellation .flag {
+  padding: 9px;
+}
+@media (hover: hover) and (min-width: 801px) {
+  .constellation article:not(:hover, :focus-within) .flag {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.constellation .flag:hover {
+  background: #733348;
+}
+.cosmos footer {
+  font-size: 13px;
+  color: #95a3bf;
+  justify-content: space-between;
+  margin-top: 20px;
+  gap: 20px;
+  border-top: 1px solid #accaff19;
+}
+footer button {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.loading-tile {
+  background: linear-gradient(110deg, #0d1428 25%, #1a2543 49%, #0d1428 72%) 0 0/240% 100%;
+  animation: scan 1.8s infinite;
+}
+@keyframes scan {
+  to {
+    background-position: -170% 0;
+  }
+}
+.blank {
+  text-align: center;
+  padding: 52px 12px;
+}
+.cosmos .more {
+  display: block;
+  margin: 28px auto 0;
+}
+.cosmos dialog {
+  width: min(92vw, 440px);
+  padding: 0;
+  background: #0c1429;
+  border: 1px solid #ccdbff40;
+  border-radius: 22px;
+  color: white;
+}
+.cosmos dialog::backdrop {
+  background: #020514c9;
+  backdrop-filter: blur(12px);
+}
+.cosmos form {
+  margin: 0;
+  border: none;
+  background: none;
+  padding: 24px;
+}
+.cosmos form h2 {
+  margin: 0 0 20px;
+}
+.cosmos textarea {
+  resize: vertical;
+}
+.buttons {
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+@media (max-width: 980px) {
+  .cosmos main {
+    width: 93vw;
+  }
+  .galaxy h1 {
+    font-size: 50px;
+  }
+  .caption h2 {
+    font-size: 17px;
+  }
+  .launch {
+    width: 34px;
+    height: 34px;
+  }
+  .constellation article {
+    aspect-ratio: 1.05;
+  }
+  .honor {
+    top: 10px;
+    left: 10px;
+  }
+}
+@media (max-width: 800px) {
+  .constellation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .constellation article {
+    aspect-ratio: 1.17;
+  }
+}
+@media (max-width: 680px) {
+  .cosmos main {
+    width: calc(100% - 32px);
+  }
+  .galaxy {
+    height: 228px;
+    --center: 76%;
+  }
+  .galaxy h1 {
+    font-size: clamp(34px, 8.5vw, 48px);
+    margin: 12px 0 22px;
+    color: #f1f8ff;
+    filter: drop-shadow(0 2px 8px #060b20);
+  }
+  .galaxy .explore {
+    padding: 9px 16px;
+    font-size: 14px;
+  }
+  .kicker {
+    font-size: 10px;
+    gap: 6px;
+    letter-spacing: 0.18em;
+  }
+  .browse {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 18px;
+  }
+  .browse .find {
+    width: 100%;
+  }
+  .find input {
+    font-size: 16px;
+  }
+  .modes button {
+    font-size: 15px;
+    padding: 16px 0;
+  }
+  .caption h2 {
+    font-size: 20px;
+  }
+  .card-tools {
+    top: 8px;
+    right: 8px;
+  }
+  .constellation .download {
+    min-height: 42px;
+  }
+  .constellation .flag {
+    padding: 12px;
+  }
+  .cosmos footer {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 585px) {
+  .constellation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .constellation article {
+    aspect-ratio: 1.32;
+  }
+  .launch {
+    width: 40px;
+    height: 40px;
+  }
+  .caption {
+    padding: 0 18px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .constellation article:hover,
+  .explore:hover {
+    transform: none;
+  }
+}

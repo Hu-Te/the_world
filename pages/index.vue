@@ -1,654 +1,401 @@
-<template>
-  <div class="page-home">
-    <!-- 不用 ClientOnly：登录必须进 SSR/首屏，否则右上角会一直空 -->
-    <IamCornerPortal @open="onIamOpen" />
-    <ClientOnly>
-      <IamLoginModal
-        v-model:open="openLogin"
-        @success="onLoginSuccess"
-        @close="openLogin = false" />
-      <IamSystemSelectModal v-model:open="openSystems" @close="openSystems = false" />
-    </ClientOnly>
-
-    <section class="page-home__hero">
-      <!-- 壳层常驻：Three 就绪前的深空测控加载首屏 -->
-      <div class="page-home__fallback" :class="{ 'is-gone': heroReady }" aria-hidden="true">
-        <div class="page-home__fallback-stars" />
-        <div class="page-home__fallback-nebula" />
-        <div class="page-home__fallback-grid" />
-        <div class="page-home__fallback-vignette" />
-        <div class="page-home__fallback-glow" />
-        <div class="page-home__fallback-stage">
-          <span class="page-home__fallback-bracket page-home__fallback-bracket--tl" />
-          <span class="page-home__fallback-bracket page-home__fallback-bracket--tr" />
-          <span class="page-home__fallback-bracket page-home__fallback-bracket--bl" />
-          <span class="page-home__fallback-bracket page-home__fallback-bracket--br" />
-          <span class="page-home__fallback-ring page-home__fallback-ring--a" />
-          <span class="page-home__fallback-ring page-home__fallback-ring--b" />
-          <span class="page-home__fallback-ring page-home__fallback-ring--c" />
-          <span class="page-home__fallback-ring page-home__fallback-ring--ticks" />
-          <span class="page-home__fallback-sweep" />
-          <span class="page-home__fallback-cross" />
-          <span class="page-home__fallback-core" />
-          <span class="page-home__fallback-pulse" />
-          <span class="page-home__fallback-pulse page-home__fallback-pulse--late" />
-        </div>
-        <div class="page-home__fallback-telemetry">
-          <p class="page-home__fallback-status">
-            <span class="page-home__fallback-dot" />
-            深度链路校准中
-          </p>
-          <div class="page-home__fallback-bar" role="presentation">
-            <i />
-          </div>
-          <p class="page-home__fallback-meta">
-            <span>RADAR LOCK</span>
-            <span>SYNC · STANDBY</span>
-          </p>
-        </div>
-      </div>
-      <ClientOnly>
-        <HomeHeroCanvas
-          ref="canvasRef"
-          @ready="heroReady = true"
-          @drill-open="onDrillOpen"
-          @drill-close="onDrillClose"
-          @select-tool="onSelectTool" />
-      </ClientOnly>
-
-      <header v-show="!drillCat" class="page-home__brand">
-        <p class="page-home__eyebrow">
-          <span>精密测控</span>
-          <i aria-hidden="true" />
-          <span>即开即用</span>
-        </p>
-        <h1 class="page-home__title">{{ config.public.siteName }}</h1>
-        <p class="page-home__lead">校对、核算与检索，汇于同一副控舱。</p>
-        <ul class="page-home__traits" aria-label="产品特点">
-          <li>
-            <em>01</em>
-            <span>网页直达，零安装</span>
-          </li>
-          <li>
-            <em>02</em>
-            <span>行业分舱，一键入位</span>
-          </li>
-          <li>
-            <em>03</em>
-            <span>智能核验，结果可溯</span>
-          </li>
-        </ul>
-      </header>
-
-      <aside v-if="drillCat" class="page-home__hud" role="status" aria-live="polite">
-        <div class="page-home__hud-text">
-          <p class="page-home__hud-code">{{ drillCat.code }} · {{ drillCat.name }}</p>
-          <p class="page-home__hud-desc">{{ drillCat.desc }}</p>
-        </div>
-        <button type="button" class="page-home__hud-back" @click="closeDrill">返回</button>
-      </aside>
-
-      <p v-if="tip" class="page-home__tip" role="status">
-        {{ tip }}
-      </p>
-    </section>
-  </div>
-</template>
-
 <script setup lang="ts">
-import IamCornerPortal from '~/components/iam/CornerPortal.vue'
-import { getCategory, type ToolCategory, type ToolItem } from '~/utils/tools/catalog'
+import loader from '~/spa-loading-template.html?raw'
+import { CREATOR } from '~/data/portfolio'
+import { sealPassword } from '~/utils/sealPassword'
+import { createProceduralScore } from '~/utils/web3d/proceduralScore'
+import type { createGalleryStage } from '~/utils/web3d/winterStage'
+import { useExhibits } from '~/composables/useExhibits'
+import { gallerySlots, type Exhibit } from '~/utils/exhibits'
 
-const IamLoginModal = defineAsyncComponent(() => import('~/components/iam/LoginModal.vue'))
-const IamSystemSelectModal = defineAsyncComponent(
-  () => import('~/components/iam/SystemSelectModal.vue'),
-)
+const { current, items, index, detail, preview, step, openWork, loading, error, load } = useExhibits()
+const number = (value: number) => String(value).padStart(2, '0')
+const multiple = computed(() => items.value.length > 1)
+const solo = ref(false)
+const narrow = ref(false)
+const phone = ref(false)
+const panoramic = computed(() => multiple.value && !solo.value)
+const lineup = computed(() => {
+  if (!panoramic.value) return []
+  if (phone.value && current.value) return [{ work: current.value, x: 0.5 }]
+  return gallerySlots(items.value, index.value, narrow.value)
+})
+const anchors = ref<Record<string, number>>({})
+function place(next: Record<string, number>) {
+  const prev = anchors.value
+  if (Object.keys(next).some((slug) => Math.abs((prev[slug] ?? -1) - next[slug]) > 0.004)) anchors.value = next
+}
+const opening = ref('')
+const gallery = ref<HTMLElement>()
+const canvas = ref<HTMLCanvasElement>()
+const dialog = ref<HTMLDialogElement>()
+const panel = ref<'about' | 'account' | 'index' | null>(null)
+const ready = ref(false)
+const quiet = ref(false)
+const entering = ref(false)
+const failed = ref(false)
+const full = ref(false)
+const expanded = ref(false)
+const sound = ref(false)
+const session = ref<{ email: string; role: string } | null>(null)
+const accountMode = ref<'login' | 'apply'>('login')
+const authEmail = ref('')
+const authPassword = ref('')
+const authError = ref('')
+const authSent = ref(false)
+const life = new AbortController()
+let stage: ReturnType<typeof createGalleryStage> | undefined
+let score: ReturnType<typeof createProceduralScore>
 
-const SITE_DESC = '深空测控：浏览器直达的精密测控台。行业分舱入位，校对与核算结果可溯。'
-
-const config = useRuntimeConfig()
-const siteName = computed(() => String(config.public.siteName ?? ''))
-const auth = useAuthStore()
-
-const canvasRef = ref<{ closeDrill: () => void } | null>(null)
-const drillCat = ref<ToolCategory | null>(null)
-const tip = ref('')
-const heroReady = ref(false)
-
-// Three 改由 HomeHeroCanvas 首帧后再拉，避免抢 FCP 带宽
-const openLogin = ref(false)
-const openSystems = ref(false)
-let tipTimer = 0
-
-useSeoMeta({
-  title: () => siteName.value,
-  description: SITE_DESC,
-  ogTitle: () => siteName.value,
+useHead(() => ({ title: `${current.value?.title || '互动作品展厅'} · HUTE` }))
+watch([current, lineup], ([next, slots], [previous, oldSlots]) => {
+  if (!detail.value && !!slots.length === !!oldSlots.length) stage?.switchTo(next, slots)
+  if (previous !== next) entering.value = quiet.value = false
 })
 
-const clearTip = () => {
-  tip.value = ''
-  window.clearTimeout(tipTimer)
-}
+// Loading a shared work URL never starts the preview renderer.
+watch(
+  canvas,
+  async (element, _, cleanup) => {
+    if (!element) return
+    let cancelled = false
+    cleanup(() => {
+      cancelled = true
+      stage?.dispose()
+      stage = undefined
+    })
+    ready.value = failed.value = false
+    try {
+      const { createGalleryStage } = await import('~/utils/web3d/winterStage')
+      if (cancelled) return
+      stage = createGalleryStage(element, current.value, enter, openWork, lineup.value, false, place)
+      stage.pause(!!panel.value)
+    } catch (error) {
+      if (cancelled) return
+      console.warn('3D 预览不可用', error)
+      failed.value = true
+    }
+    if (!cancelled) ready.value = true
+  },
+  { flush: 'post' },
+)
 
-const showTip = (message: string, ms = 1600) => {
-  clearTip()
-  tip.value = message
-  tipTimer = window.setTimeout(clearTip, ms)
+function choose(slug: string) {
+  close()
+  if (slug === current.value?.slug) enter()
+  else preview(slug)
 }
-
-const onDrillOpen = (id: string) => {
-  clearTip()
-  drillCat.value = getCategory(id) ?? null
-}
-
-const onDrillClose = () => {
-  clearTip()
-  drillCat.value = null
-}
-
-const closeDrill = () => {
-  canvasRef.value?.closeDrill()
-}
-
-const onSelectTool = (tool: ToolItem) => {
-  const href = tool.href
-  if (href?.startsWith('/')) {
-    void navigateTo(href)
+function enter(target?: Exhibit) {
+  if (entering.value || detail.value || !ready.value) return
+  if (!current.value) {
+    if (sound.value) score?.sweep(0.4)
+    stage?.enter()
     return
   }
-  if (href) return
-  showTip(`${tool.name} · ${tool.badge}`)
+  entering.value = true
+  opening.value = target?.slug ?? current.value.slug
+  if (sound.value) score?.sweep(0.75)
+  if (stage) stage.enter(target)
+  else openWork(target)
+}
+function exit() {
+  if (current.value) preview(current.value.slug)
+}
+function show(view: NonNullable<typeof panel.value>) {
+  panel.value = view
+  stage?.pause(true)
+  dialog.value?.showModal()
+}
+function close() {
+  dialog.value?.close()
+  panel.value = null
+  authPassword.value = ''
+  stage?.pause(false)
+}
+function syncAudio() {
+  if (sound.value && !detail.value && !document.hidden) score?.resume()
+  else score?.suspend()
+}
+function toggleSound() {
+  score ??= createProceduralScore()
+  if (!score) return
+  sound.value = !sound.value
+  syncAudio()
+}
+async function fullscreen() {
+  if (document.fullscreenElement) await document.exitFullscreen()
+  else await gallery.value?.requestFullscreen()
+}
+watch(detail, () => {
+  entering.value = quiet.value = false
+  if (panel.value) close()
+  syncAudio()
+})
+
+async function postAuth(path: string) {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: authEmail.value, password: await sealPassword(authPassword.value) }),
+  })
+  const payload = (await response.json()) as { code: number; message: string; data: { email: string; role: string } }
+  if (payload.code !== 0) throw new Error(payload.message || '请求失败')
+  return payload.data
+}
+function switchMode(mode: 'login' | 'apply') {
+  accountMode.value = mode
+  authSent.value = false
+  authError.value = ''
+}
+function onAccount() {
+  if (!session.value) {
+    authError.value = ''
+    authSent.value = false
+    show('account')
+    return
+  }
+  void navigateTo(session.value.role === 'ADMIN' ? '/share/review' : '/share/mine')
+}
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+  session.value = null
+}
+async function submitAccount() {
+  authError.value = ''
+  try {
+    if (accountMode.value === 'apply') {
+      await postAuth('/api/auth/apply')
+      authSent.value = true
+      return
+    }
+    session.value = await postAuth('/api/auth/login')
+    close()
+    onAccount()
+  } catch (err) {
+    authError.value = err instanceof Error ? err.message : '请求失败'
+  }
 }
 
-/** 右上角「登录」：未登录弹登录窗，已登录弹二级系统选择 */
-function onIamOpen() {
-  auth.hydrate()
-  if (auth.isLoggedIn) openSystems.value = true
-  else openLogin.value = true
-}
-
-function onLoginSuccess() {
-  openSystems.value = true
-}
-
-onMounted(() => auth.hydrate())
-onUnmounted(clearTip)
+onMounted(() => {
+  const { signal } = life
+  const portrait = matchMedia('(max-aspect-ratio: 94/100), (max-width: 740px)')
+  const single = matchMedia('(max-aspect-ratio: 2/3)')
+  phone.value = single.matches
+  single.addEventListener('change', () => (phone.value = single.matches), { signal })
+  narrow.value = portrait.matches
+  portrait.addEventListener('change', () => (narrow.value = portrait.matches), { signal })
+  fetch('/api/auth/me', { credentials: 'include', signal })
+    .then((res) => res.json())
+    .then((body) => {
+      if (body?.code === 0 && body.data?.role) session.value = body.data
+    })
+    .catch(() => {})
+  expanded.value = document.fullscreenEnabled
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (panel.value || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      if (e.key === 'Escape') {
+        if (detail.value) exit()
+        else if (quiet.value) quiet.value = false
+        else stage?.reset()
+      }
+      if (detail.value || entering.value) return
+      if (e.key === 'ArrowLeft') step(-1)
+      if (e.key === 'ArrowRight') step(1)
+      if (e.key.toLowerCase() === 'h') quiet.value = !quiet.value
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement))
+        enter()
+    },
+    { signal },
+  )
+  document.addEventListener('fullscreenchange', () => (full.value = !!document.fullscreenElement), { signal })
+  document.addEventListener('visibilitychange', syncAudio, { signal })
+})
+onBeforeUnmount(() => {
+  life.abort()
+  score?.dispose()
+})
 </script>
 
-<style scoped lang="scss">
-.page-home {
-  @apply relative h-full;
+<template>
+  <main
+    ref="gallery"
+    :class="{ ready: ready || (!current && !loading), quiet, entering, detail, multiple, panoramic }"
+    :style="{ '--gold': current?.accent ?? '#adeaff' }"
+    :data-theme="current?.theme ?? 'nebula'"
+  >
+    <template v-if="detail && current">
+      <iframe :key="current.slug" class="exhibit" :src="current.href" :title="current.name" />
+      <button class="back" @click="exit">←　返回展厅</button>
+    </template>
+    <template v-else>
+      <canvas
+        v-if="!loading"
+        :key="panoramic ? 'panorama' : 'solo'"
+        ref="canvas"
+        :aria-label="
+          panoramic
+            ? '全景展厅，点击任意模型进入作品'
+            : current
+              ? `${current.name}，拖动环绕，点击进入作品`
+              : '互动星系，拖动环绕，点击引爆星核'
+        "
+      />
+      <!-- Compiled from the same local template used before hydration. -->
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <div v-if="loading || (current && !ready)" v-html="loader" />
+      <div class="shade" />
+      <header>
+        <button class="brand" aria-label="HUTE · 重置视角" @click="stage?.reset()">
+          <svg viewBox="0 0 50 34" fill="currentColor">
+            <path d="M11 1h10L10 33H0zM26 1h9l-4 11H18l-3 9h13l-4 12h-9zM40 1h10L39 33H29z" /></svg
+          >HUTE
+        </button>
+        <button class="index" @click="show('index')">
+          <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg>
+          作品索引<sup v-if="items.length">{{ number(items.length) }}</sup>
+        </button>
+        <button class="about" @click="show('about')">关于我</button>
+        <div class="tools">
+          <button :aria-pressed="sound" :aria-label="sound ? '关闭声音' : '开启声音'" @click="toggleSound">
+            <span class="wave"><i v-for="n in 7" :key="n" :style="{ '--n': n }" /></span>
+            <span class="status">SOUND {{ sound ? 'ON' : 'OFF' }}</span>
+          </button>
+          <button title="隐藏界面 (H)" aria-label="隐藏界面" @click="quiet = true">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12Q12 -2 22 12Q12 26 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <button v-if="expanded" :aria-label="full ? '退出全屏' : '全屏'" @click="fullscreen">
+            <svg viewBox="0 0 24 24">
+              <path :d="full ? 'M9 2v7H2M15 2v7h7M9 22v-7H2M15 22v-7h7' : 'M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6'" />
+            </svg>
+          </button>
+          <button class="account" @click="onAccount">
+            {{ session ? (session.role === 'ADMIN' ? '管理中心' : '个人中心') : '登录' }}
+          </button>
+          <button v-if="session" @click="logout">退出</button>
+        </div>
+      </header>
+      <GalleryLineup
+        v-if="panoramic && current"
+        :slots="lineup"
+        :selected="current.slug"
+        :opening="entering ? opening : ''"
+        :anchors="anchors"
+        @open="enter"
+        @hover="stage?.hover($event)"
+      />
+      <section v-else-if="current" :key="current.slug" aria-live="polite">
+        <div class="eyebrow">
+          <svg viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 0l2.2 13.8L32 16l-13.8 2.2L16 32l-2.2-13.8L0 16l13.8-2.2Z" />
+          </svg>
+          {{ current.label }}
+        </div>
+        <h1 :class="{ long: current.title.length > 5 }" :title="current.title">{{ current.title }}</h1>
+        <p v-if="current.subtitle" :title="current.subtitle">{{ current.subtitle }}</p>
+        <button class="open" :disabled="entering" @click="enter()">
+          {{ current.action }}
+          <svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7" /></svg>
+        </button>
+      </section>
+      <section v-else-if="!loading" class="empty" role="status">
+        <div class="eyebrow">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="6" />
+            <ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-32 12 12)" />
+          </svg>
+          HUTE INTERACTIVE GALLERY
+        </div>
+        <h1 :class="{ long: error }">{{ error ? '作品暂时无法加载' : '静候新作' }}</h1>
+        <p v-if="!error">{{ session ? '暂无作品展出，标为优秀后即可在此展示。' : '展厅正在布展，欢迎稍后再来。' }}</p>
+        <button v-if="error" class="open" @click="load">重新加载</button>
+        <button v-else-if="session" class="open" @click="navigateTo('/share/upload')">
+          上传 HTML 作品 <svg viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6" /></svg>
+        </button>
+        <button v-else-if="failed" class="open" @click="show('about')">关于我</button>
+        <button v-else class="open" :disabled="!ready" @click="enter()">
+          引爆星核
+          <svg viewBox="0 0 24 24"><path d="M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM19 2v6m-3-3h6" /></svg>
+        </button>
+      </section>
+      <nav v-if="multiple && current" aria-label="切换作品">
+        <button aria-label="上一件作品" @click="step(-1)">
+          <svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" /></svg>
+        </button>
+        <button class="counter" aria-label="查看全部作品" @click="show('index')">
+          {{ number(Math.max(index, 0) + 1) }}<span>/ {{ number(items.length) }}</span>
+        </button>
+        <button aria-label="下一件作品" @click="step(1)">
+          <svg viewBox="0 0 24 24"><path d="M10 5l7 7-7 7" /></svg>
+        </button>
+      </nav>
+      <button v-if="multiple" class="view-mode" @click="solo = !solo">
+        <svg viewBox="0 0 24 24">
+          <path :d="solo ? 'M2 5h8v14H2zM14 5h8v14h-8z' : 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'" />
+        </svg>
+        {{ solo ? '全景展厅' : '单作预览' }}
+      </button>
+      <footer v-if="ready && !loading && !failed">
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="1" width="14" height="22" rx="7" />
+          <path d="M12 6v5" />
+        </svg>
+        {{ panoramic ? '移动视角' : '拖动环绕' }}<span>·</span
+        ><span v-if="panoramic">靠近作品，点击进入，点空处激起波纹</span
+        ><span v-else-if="!current">点击引爆星核</span
+        ><template v-else><span class="scroll">滚轮缩放</span><span class="pinch">双指缩放</span></template>
+      </footer>
+      <button v-if="quiet" class="restore" aria-label="显示界面" @click="quiet = false">＋</button>
+      <div class="flash" />
+    </template>
+    <a class="icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">赣ICP备2026012918号-1</a>
+    <dialog ref="dialog" :class="{ catalogue: panel === 'index' }" @cancel.prevent="close" @click.self="close">
+      <article v-if="panel">
+        <button class="close" aria-label="关闭" @click="close">×</button>
+        <template v-if="panel === 'index'">
+          <ExhibitIndex
+            :items="items"
+            :selected="current?.slug"
+            :loading="loading"
+            :error="error"
+            @select="choose"
+            @retry="load"
+          />
+          <button class="mobile-about" @click="show('about')">关于我 ↗</button>
+        </template>
+        <template v-else-if="panel === 'about'">
+          <h2>{{ CREATOR.name }}</h2>
+          <p>{{ CREATOR.title }}</p>
+          <p>我用代码设计可以触摸的空间。这里的每一件作品都是独立的 HTML 体验。</p>
+          <button @click="show('index')">作品索引 ↗</button>
+        </template>
+        <form v-else @submit.prevent="submitAccount">
+          <div class="modes">
+            <button type="button" :aria-pressed="accountMode === 'login'" @click="switchMode('login')">登录</button>
+            <button type="button" :aria-pressed="accountMode === 'apply'" @click="switchMode('apply')">注册</button>
+          </div>
+          <p v-if="authSent">已提交，请等待审核。通过后用同一邮箱登录。</p>
+          <template v-else>
+            <label>邮箱<input v-model="authEmail" type="email" autocomplete="username" required /></label>
+            <label
+              >密码<input
+                v-model="authPassword"
+                type="password"
+                :autocomplete="accountMode === 'login' ? 'current-password' : 'new-password'"
+                minlength="8"
+                required
+            /></label>
+            <p v-if="authError" role="alert">{{ authError }}</p>
+            <button type="submit">{{ accountMode === 'login' ? '登录' : '提交申请' }}</button>
+          </template>
+        </form>
+      </article>
+    </dialog>
+  </main>
+</template>
 
-  &__hero {
-    @apply relative isolate h-full overflow-hidden;
-  }
-
-  &__fallback {
-    @apply absolute inset-0 z-0;
-    pointer-events: none;
-    overflow: hidden;
-    background:
-      radial-gradient(ellipse 48% 38% at 50% 46%, rgba(18, 72, 96, 0.55) 0%, transparent 70%),
-      radial-gradient(ellipse 70% 50% at 18% 22%, rgba(14, 80, 110, 0.14) 0%, transparent 55%),
-      radial-gradient(ellipse 80% 55% at 82% 18%, rgba(45, 160, 180, 0.1) 0%, transparent 50%),
-      radial-gradient(ellipse 100% 90% at 50% 100%, #01040a 0%, #00050a 55%, #000208 100%);
-    transition:
-      opacity 0.7s ease,
-      visibility 0.7s ease;
-
-    &.is-gone {
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-
-  &__fallback-stars {
-    @apply absolute inset-0;
-    opacity: 0.85;
-    background-image:
-      radial-gradient(1px 1px at 12% 18%, rgba(236, 254, 255, 0.7), transparent),
-      radial-gradient(1px 1px at 28% 62%, rgba(165, 243, 252, 0.55), transparent),
-      radial-gradient(1.5px 1.5px at 44% 24%, rgba(255, 255, 255, 0.45), transparent),
-      radial-gradient(1px 1px at 63% 71%, rgba(110, 200, 232, 0.5), transparent),
-      radial-gradient(1px 1px at 78% 32%, rgba(236, 254, 255, 0.55), transparent),
-      radial-gradient(1.5px 1.5px at 88% 58%, rgba(165, 243, 252, 0.4), transparent),
-      radial-gradient(1px 1px at 8% 78%, rgba(255, 255, 255, 0.35), transparent),
-      radial-gradient(1px 1px at 52% 12%, rgba(110, 200, 232, 0.45), transparent),
-      radial-gradient(1px 1px at 35% 88%, rgba(236, 254, 255, 0.35), transparent),
-      radial-gradient(1.5px 1.5px at 70% 8%, rgba(255, 255, 255, 0.4), transparent);
-    animation: home-twinkle 5.5s ease-in-out infinite;
-  }
-
-  &__fallback-nebula {
-    @apply absolute inset-0;
-    background:
-      radial-gradient(ellipse 42% 28% at 50% 48%, rgba(45, 212, 191, 0.07), transparent 70%),
-      radial-gradient(ellipse 30% 22% at 62% 40%, rgba(56, 189, 248, 0.06), transparent 65%);
-    filter: blur(18px);
-  }
-
-  &__fallback-grid {
-    @apply absolute inset-0;
-    opacity: 0.28;
-    background-image:
-      linear-gradient(rgba(110, 200, 232, 0.09) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(110, 200, 232, 0.09) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 58% 52% at 50% 46%, #000 12%, transparent 78%);
-    transform: perspective(600px) rotateX(42deg) scale(1.35);
-    transform-origin: 50% 55%;
-  }
-
-  &__fallback-vignette {
-    @apply absolute inset-0;
-    background:
-      radial-gradient(ellipse 70% 60% at 50% 45%, transparent 40%, rgba(0, 2, 8, 0.55) 100%),
-      linear-gradient(
-        180deg,
-        rgba(0, 2, 8, 0.35) 0%,
-        transparent 22%,
-        transparent 70%,
-        rgba(0, 2, 8, 0.65) 100%
-      );
-  }
-
-  &__fallback-glow {
-    @apply absolute left-1/2 top-[44%] h-[min(78vw,40rem)] w-[min(78vw,40rem)] -translate-x-1/2 -translate-y-1/2;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgba(94, 234, 212, 0.18) 0%,
-      rgba(56, 189, 248, 0.08) 32%,
-      rgba(14, 80, 110, 0.04) 52%,
-      transparent 70%
-    );
-    filter: blur(1px);
-    animation: home-glow 4s ease-in-out infinite;
-  }
-
-  &__fallback-stage {
-    @apply absolute left-1/2 top-[46%] h-[min(56vw,28rem)] w-[min(56vw,28rem)] -translate-x-1/2 -translate-y-1/2;
-  }
-
-  &__fallback-bracket {
-    @apply absolute;
-    width: 1.35rem;
-    height: 1.35rem;
-    border-color: rgba(94, 234, 212, 0.55);
-    border-style: solid;
-    border-width: 0;
-    opacity: 0.75;
-
-    &--tl {
-      top: -0.4rem;
-      left: -0.4rem;
-      border-top-width: 1.5px;
-      border-left-width: 1.5px;
-    }
-    &--tr {
-      top: -0.4rem;
-      right: -0.4rem;
-      border-top-width: 1.5px;
-      border-right-width: 1.5px;
-    }
-    &--bl {
-      bottom: -0.4rem;
-      left: -0.4rem;
-      border-bottom-width: 1.5px;
-      border-left-width: 1.5px;
-    }
-    &--br {
-      bottom: -0.4rem;
-      right: -0.4rem;
-      border-bottom-width: 1.5px;
-      border-right-width: 1.5px;
-    }
-  }
-
-  &__fallback-ring {
-    @apply absolute inset-0 rounded-full;
-    border: 1px solid rgba(110, 200, 232, 0.16);
-    box-shadow: inset 0 0 40px rgba(110, 200, 232, 0.04);
-
-    &--a {
-      animation: home-orbit 18s linear infinite;
-      border-top-color: rgba(165, 243, 252, 0.65);
-      border-right-color: rgba(110, 200, 232, 0.08);
-      box-shadow:
-        inset 0 0 50px rgba(110, 200, 232, 0.05),
-        0 0 30px rgba(45, 212, 191, 0.06);
-    }
-    &--b {
-      inset: 11%;
-      border-color: rgba(110, 200, 232, 0.12);
-      border-style: dashed;
-      border-bottom-color: rgba(94, 234, 212, 0.55);
-      animation: home-orbit-rev 12s linear infinite;
-    }
-    &--c {
-      inset: 24%;
-      border-color: rgba(110, 200, 232, 0.1);
-      border-left-color: rgba(56, 189, 248, 0.5);
-      animation: home-orbit 8s linear infinite;
-      box-shadow:
-        inset 0 0 28px rgba(110, 200, 232, 0.08),
-        0 0 40px rgba(110, 200, 232, 0.08);
-    }
-    &--ticks {
-      inset: 6%;
-      border: none;
-      background: conic-gradient(
-        from 0deg,
-        transparent 0deg 8deg,
-        rgba(165, 243, 252, 0.35) 8deg 9deg,
-        transparent 9deg 38deg,
-        rgba(110, 200, 232, 0.28) 38deg 39deg,
-        transparent 39deg 70deg,
-        rgba(165, 243, 252, 0.3) 70deg 71deg,
-        transparent 71deg 100deg,
-        rgba(110, 200, 232, 0.25) 100deg 101deg,
-        transparent 101deg 360deg
-      );
-      mask-image: radial-gradient(circle, transparent 68%, #000 69%, #000 71%, transparent 72%);
-      animation: home-orbit-rev 28s linear infinite;
-      opacity: 0.7;
-    }
-  }
-
-  &__fallback-sweep {
-    @apply absolute inset-[8%] rounded-full;
-    background: conic-gradient(
-      from 0deg,
-      transparent 0deg,
-      rgba(94, 234, 212, 0.01) 40deg,
-      rgba(94, 234, 212, 0.18) 78deg,
-      transparent 90deg,
-      transparent 360deg
-    );
-    mask-image: radial-gradient(circle, transparent 42%, #000 43%, #000 98%, transparent 99%);
-    animation: home-orbit 3.6s linear infinite;
-    opacity: 0.85;
-  }
-
-  &__fallback-cross {
-    @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2;
-    width: 46%;
-    height: 46%;
-    opacity: 0.42;
-    background:
-      linear-gradient(
-        90deg,
-        transparent 49.15%,
-        rgba(165, 243, 252, 0.45) 49.15%,
-        rgba(165, 243, 252, 0.45) 50.85%,
-        transparent 50.85%
-      ),
-      linear-gradient(
-        0deg,
-        transparent 49.15%,
-        rgba(165, 243, 252, 0.45) 49.15%,
-        rgba(165, 243, 252, 0.45) 50.85%,
-        transparent 50.85%
-      );
-  }
-
-  &__fallback-core {
-    @apply absolute left-1/2 top-1/2 h-[5rem] w-[5rem] -translate-x-1/2 -translate-y-1/2 rounded-full;
-    background: radial-gradient(
-      circle at 35% 30%,
-      rgba(236, 254, 255, 0.95) 0%,
-      rgba(110, 200, 232, 0.55) 26%,
-      rgba(14, 116, 144, 0.32) 52%,
-      rgba(2, 20, 32, 0.15) 68%,
-      transparent 74%
-    );
-    box-shadow:
-      0 0 24px rgba(94, 234, 212, 0.45),
-      0 0 70px rgba(56, 189, 248, 0.28),
-      0 0 120px rgba(14, 116, 144, 0.18);
-    animation: home-pulse 2.8s ease-in-out infinite;
-  }
-
-  &__fallback-pulse {
-    @apply absolute left-1/2 top-1/2 h-[5rem] w-[5rem] -translate-x-1/2 -translate-y-1/2 rounded-full;
-    border: 1px solid rgba(165, 243, 252, 0.4);
-    animation: home-ripple 2.8s ease-out infinite;
-
-    &--late {
-      animation-delay: 1.4s;
-      border-color: rgba(94, 234, 212, 0.28);
-    }
-  }
-
-  &__fallback-telemetry {
-    @apply absolute bottom-[14%] left-1/2 flex w-[min(18rem,70vw)] -translate-x-1/2 flex-col items-center gap-2.5;
-  }
-
-  &__fallback-status {
-    @apply flex items-center gap-2.5;
-    @apply font-mono text-[0.7rem] tracking-[0.32em] text-cyan-soft/80;
-    text-shadow: 0 0 16px rgba(94, 234, 212, 0.35);
-  }
-
-  &__fallback-dot {
-    @apply inline-block h-1.5 w-1.5 rounded-full bg-cyan-soft;
-    box-shadow: 0 0 12px rgba(110, 200, 232, 0.95);
-    animation: home-pulse-dot 1.2s ease-in-out infinite;
-  }
-
-  &__fallback-bar {
-    @apply relative h-[2px] w-full overflow-hidden rounded-full;
-    background: rgba(110, 200, 232, 0.12);
-    box-shadow: 0 0 12px rgba(45, 212, 191, 0.12);
-
-    i {
-      @apply absolute inset-y-0 left-0 block w-2/5;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(94, 234, 212, 0.95),
-        rgba(165, 243, 252, 0.4)
-      );
-      box-shadow: 0 0 10px rgba(94, 234, 212, 0.55);
-      animation: home-scanbar 1.8s ease-in-out infinite;
-    }
-  }
-
-  &__fallback-meta {
-    @apply flex w-full items-center justify-between;
-    @apply font-mono text-[0.52rem] tracking-[0.22em] text-slate-500;
-
-    span:first-child {
-      color: rgba(94, 234, 212, 0.55);
-    }
-  }
-
-  &__brand {
-    @apply pointer-events-none absolute left-5 top-6 z-[2] max-w-[17.5rem];
-    @apply sm:left-8 sm:top-8 sm:max-w-[20rem] lg:left-10;
-    animation: home-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  &__eyebrow {
-    @apply mb-3 flex items-center gap-2 font-mono text-[0.62rem];
-    @apply tracking-[0.2em] text-cyan-soft/70;
-
-    i {
-      @apply h-px w-4 bg-cyan-soft/40;
-    }
-  }
-
-  &__title {
-    @apply font-display text-[clamp(2rem,4.6vw,3.1rem)] font-semibold;
-    @apply leading-[0.92] tracking-[-0.045em] text-white;
-    text-shadow: 0 0 40px rgba(110, 200, 232, 0.12);
-  }
-
-  &__lead {
-    @apply mt-3.5 max-w-[18rem] text-[0.875rem] leading-[1.65] text-slate-300/90;
-  }
-
-  &__traits {
-    @apply mt-5 space-y-2 border-l border-white/10 pl-3.5;
-
-    li {
-      @apply flex items-baseline gap-2.5;
-      animation: home-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-      &:nth-child(1) {
-        animation-delay: 0.12s;
-      }
-      &:nth-child(2) {
-        animation-delay: 0.2s;
-      }
-      &:nth-child(3) {
-        animation-delay: 0.28s;
-      }
-    }
-
-    em {
-      @apply shrink-0 font-mono text-[0.58rem] not-italic;
-      @apply tracking-[0.14em] text-cyan-soft/55;
-    }
-
-    span {
-      @apply text-[0.75rem] leading-snug tracking-wide text-slate-400;
-    }
-  }
-
-  &__hud {
-    @apply pointer-events-auto absolute left-5 top-6 z-[3] flex;
-    @apply max-w-[min(20rem,calc(100vw-5rem))] items-start gap-4;
-    @apply sm:left-8 sm:top-8 lg:left-10;
-    animation: home-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  &__hud-code {
-    @apply font-mono text-[0.68rem] tracking-[0.16em] text-cyan-soft/90;
-  }
-
-  &__hud-desc {
-    @apply mt-1.5 text-sm leading-relaxed text-slate-400;
-  }
-
-  &__hud-back {
-    @apply shrink-0 border-b border-cyan-soft/40 pb-0.5 font-mono;
-    @apply text-[0.68rem] tracking-[0.18em] text-slate-300 transition;
-    @apply hover:border-cyan-soft hover:text-cyan-soft;
-  }
-
-  &__tip {
-    @apply pointer-events-none absolute bottom-16 left-1/2 z-[3];
-    @apply -translate-x-1/2 font-mono text-[0.7rem] tracking-[0.14em] text-slate-300;
-    text-shadow: 0 0 20px rgba(110, 200, 232, 0.25);
-    animation: home-in 0.25s ease-out both;
-  }
-}
-
-@keyframes home-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes home-pulse {
-  0%,
-  100% {
-    opacity: 0.75;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.07);
-  }
-}
-
-@keyframes home-pulse-dot {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
-}
-
-@keyframes home-glow {
-  0%,
-  100% {
-    opacity: 0.75;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.04);
-  }
-}
-
-@keyframes home-twinkle {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 0.95;
-  }
-}
-
-@keyframes home-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes home-orbit-rev {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes home-ripple {
-  0% {
-    opacity: 0.55;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.2);
-  }
-}
-
-@keyframes home-scanbar {
-  0% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(280%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-home__brand,
-  .page-home__hud,
-  .page-home__tip,
-  .page-home__traits li,
-  .page-home__fallback-ring,
-  .page-home__fallback-core,
-  .page-home__fallback-pulse,
-  .page-home__fallback-dot,
-  .page-home__fallback-sweep,
-  .page-home__fallback-stars,
-  .page-home__fallback-glow,
-  .page-home__fallback-bar i {
-    animation: none;
-  }
-}
-</style>
+<style scoped src="~/assets/winter.css"></style>

@@ -1,56 +1,26 @@
-import withNuxt from './.nuxt/eslint.config.mjs'
 import eslintConfigPrettier from 'eslint-config-prettier'
+import pluginVue from 'eslint-plugin-vue'
+import tseslint from 'typescript-eslint'
 
-export default withNuxt(
+export default tseslint.config(
   {
-    name: 'three-city/app',
-    rules: {
-      'vue/multi-word-component-names': 'off',
-      'vue/block-order': [
-        'error',
-        {
-          order: ['template', 'script', 'style'],
-        },
-      ],
-      'vue/block-lang': [
-        'error',
-        {
-          script: { lang: 'ts' },
-          style: { lang: 'scss' },
-        },
-      ],
-      'vue/component-api-style': ['error', ['script-setup']],
-      'vue/padding-line-between-blocks': ['error', 'always'],
-      'vue/html-self-closing': [
-        'warn',
-        {
-          html: { void: 'always', normal: 'never', component: 'always' },
-          svg: 'always',
-          math: 'always',
-        },
-      ],
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': [
-        'warn',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
-    },
+    ignores: ['.nuxt/**', '.output/**', 'node_modules/**', 'dist/**', 'public/**'],
   },
+  ...tseslint.configs.recommended,
+  ...pluginVue.configs['flat/recommended'],
   {
-    name: 'three-city/web3d',
-    files: ['utils/web3d/**/*.{ts,js}'],
-    rules: {
-      'max-lines-per-function': 'off',
-    },
-  },
-).append(
-  {
-    name: 'three-city/scripts',
-    files: ['scripts/**/*.{cjs,js,mjs}'],
-    rules: {
-      'no-console': 'off',
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: {
+        parser: tseslint.parser,
+      },
     },
   },
   eslintConfigPrettier,
+  {
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      'vue/multi-word-component-names': 'off',
+    },
+  },
 )
